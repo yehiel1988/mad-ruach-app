@@ -1,44 +1,66 @@
-# Periodly — אפליקציה לפלאפון
+# Periodly
 
-אפליקציית PWA: מתקינים למסך הבית, נפתחת במסך מלא בלי שורת דפדפן, ועובדת גם בלי אינטרנט.
+אפליקציית אנדרואיד (Google Play, חבילה `com.periodly.mahzor`) שמציגה את החודש בארבעה שלבים ברורים ומראה באיזה שלב נמצאים היום. מזינים תאריך מקווה אחד ואורך מחזור, והאפליקציה מחשבת את השאר ומציגה תחזית בלוח שנה.
 
-## הקבצים
-| קובץ | מה זה |
+- כל הנתונים שמוזנים נשמרים על המכשיר בלבד.
+- פרופיל אחד חינם. כל פרופיל נוסף (עד 3) הוא מנוי חודשי נפרד של 10 ₪, דרך Google Play Billing ו-RevenueCat.
+- עברית (RTL) ואנגלית. עובדת בלי אינטרנט.
+
+## מבנה הפרויקט
+
+| נתיב | תפקיד |
 |---|---|
-| `index.html` | האפליקציה עצמה |
-| `manifest.webmanifest` | שם, צבעים ואייקונים להתקנה |
-| `sw.js` | Service Worker — שמירה במטמון לעבודה אופליין |
-| `icon-192.png`, `icon-512.png`, `icon-maskable.png` | אייקוני האפליקציה |
+| `index.html` | כל האפליקציה (HTML, CSS ו-JS) |
+| `sw.js`, `manifest.webmanifest` | גרסת הווב (PWA) בלבד. בתוך אפליקציית אנדרואיד ה-Service Worker מבוטל |
+| `privacy.html` | מדיניות הפרטיות שמקושרת מדף האפליקציה ב-Play |
+| `native/` | פרויקט Capacitor ואנדרואיד (`native/android`) |
+| `native/store-assets/` | טקסטים וגרפיקה לדף החנות, הצהרות Play Console והגדרת המנויים |
 
-## איך מעלים לאוויר (2 דקות, בחינם)
+## בנייה לאנדרואיד
 
-**האפשרות הכי מהירה — Netlify Drop**
-1. נכנסים ל־https://app.netlify.com/drop
-2. גוררים לשם את **התיקייה כולה** (לא רק ה־HTML)
-3. מקבלים כתובת כמו `https://mad-ruach.netlify.app` — זהו
+דרישות: Node.js, JDK 17 ומעלה, Android SDK.
 
-**חלופה — GitHub Pages**
-1. יוצרים ריפו חדש ומעלים אליו את כל הקבצים
-2. Settings → Pages → Source: `main` / תיקיית root
-3. הכתובת תהיה `https://<שם-משתמש>.github.io/<שם-ריפו>/`
+```bash
+cd native
+npm install
+mkdir -p www
+npm run sync          # מעתיק את קבצי הווב ל-www ומריץ cap sync
+cd android
+./gradlew bundleRelease   # מפיק app-release.aab
+```
 
-חשוב: ההתקנה למסך הבית והעבודה האופליין דורשות **https**. פתיחה של הקובץ ישירות מהטלפון (`file://`) תעבוד, אבל בלי אייקון ובלי מסך מלא.
+חתימה: יוצרים את `native/android/keystore.properties` עם `storeFile`, `storePassword`, `keyAlias` ו-`keyPassword`. הקובץ וה-keystore לא נכנסים ל-git, ואסור להעלות אותם. שומרים גיבוי של ה-keystore. בלעדיו אי אפשר לעדכן את האפליקציה.
 
-## איך מתקינים בטלפון
+## עדכון גרסה (בכל העלאה ל-Play)
 
-**אייפון (Safari — חובה Safari, לא כרום)**
-1. פותחים את הכתובת
-2. כפתור השיתוף (הריבוע עם החץ) → **הוספה למסך הבית**
-3. האייקון יופיע כמו כל אפליקציה אחרת
+1. מעלים את `versionCode` ב-`native/android/app/build.gradle` (חייב להיות גבוה מהגרסה האחרונה שהועלתה) ומעדכנים את `versionName`.
+2. מעלים את `CACHE` ב-`sw.js` (לדוגמה `mad-ruach-v10`) כדי שגם משתמשי הווב יקבלו את הגרסה החדשה.
+3. `npm run sync`, ואז `./gradlew bundleRelease`, והעלאת ה-AAB ל-Play Console.
 
-**אנדרואיד (Chrome)**
-1. פותחים את הכתובת
-2. תופיע הצעת **התקנה**, או: תפריט שלוש הנקודות → **התקנת אפליקציה**
+## מנויים (RevenueCat)
 
-## עדכון האפליקציה
-אחרי כל שינוי בקבצים, מעלים מחדש ומשנים את השורה `const CACHE = 'mad-ruach-v1'` בקובץ `sw.js` ל־`v2` וכן הלאה. בלי זה הטלפון ימשיך להציג את הגרסה הישנה מהמטמון.
+- מוצרים: `person_slot_2`, `person_slot_3`, `person_slot_4`.
+- Google Play מחזיר מזהה בפורמט `productId:basePlanId`, והקוד משווה לפי החלק הראשון.
+- בתוך אפליקציית אנדרואיד אין פתיחה חינמית. אם אין חיבור לחנות מוצגת שגיאה, ופרופיל נוסף לא נפתח.
+- פתיחה מקומית חינמית ("מצב בדיקה") קיימת רק בגרסת הווב בדפדפן.
+- פרטי ההגדרה המלאים: `native/store-assets/iap-setup-he.md`.
 
-## הערות
-- ההגדרות (תאריך מקווה, אורך מחזור) נשמרות מקומית בטלפון בלבד. שום מידע לא נשלח לשום שרת.
-- הפונטים נטענים מ־Google Fonts. בלי אינטרנט האפליקציה תעבוד, אבל בפונט ברירת מחדל.
-- רוצים אפליקציה שיושבת בחנות עם התראות יומיות? זה כבר דורש עטיפה ב־Capacitor וחשבון מפתח (99$ לשנה באפל, 25$ חד־פעמי בגוגל). תגיד ואכין את זה.
+## בדיקות לפני העלאה
+
+הרשימה המלאה (Happy Path, קלט שגוי, רכישות, הרשאות, מכשירים): `native/store-assets/qa-checklist-he.md`.
+
+## מסמכי החנות
+
+| קובץ | תוכן |
+|---|---|
+| `native/store-assets/listing-he.md` | שם, תיאור קצר ותיאור מלא |
+| `native/store-assets/data-safety-he.md` | תשובות לטופס Data safety |
+| `native/store-assets/content-rating-he.md` | שאלון דירוג תוכן |
+| `native/store-assets/iap-setup-he.md` | הגדרת מנויים ב-Play Console וב-RevenueCat |
+| `native/store-assets/release-checklist-he.md` | דרישות Play לפני Production, כולל בדיקה סגורה והצהרת Health apps |
+
+## הרצה מקומית (ווב)
+
+```bash
+python3 -m http.server 8765   # ואז לפתוח http://localhost:8765/index.html
+```

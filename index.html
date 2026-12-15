@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Periodly</title>
 <meta name="theme-color" content="#0B1026">
 <meta name="description" content="ארבעה שלבים בחודש. שלב אחד עכשיו.">
@@ -204,11 +204,11 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#4E5C89;line-heigh
 .modalcard p{font-size:14px;color:#CFD6EA;line-height:1.6}
 .modalcard .note{font-size:11px;color:#5D6B99;margin-top:14px;line-height:1.5}
 .cta{
-  all:unset;display:block;width:100%;text-align:center;margin-top:20px;
+  all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;margin-top:20px;
   background:var(--amber);color:#1B1404;border-radius:2px;padding:13px;cursor:pointer;
   font-size:14px;font-weight:600;font-family:'Assistant',sans-serif;
 }
-.ghost{all:unset;display:block;width:100%;text-align:center;margin-top:10px;padding:10px;cursor:pointer;font-size:13px;color:var(--silver);font-family:'Assistant',sans-serif}
+.ghost{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;margin-top:10px;padding:10px;cursor:pointer;font-size:13px;color:var(--silver);font-family:'Assistant',sans-serif}
 .ghost[hidden]{display:none}
 
 @media (prefers-reduced-motion:no-preference){
@@ -332,6 +332,7 @@ const T = {
     purchaseFailed:'הרכישה לא הושלמה. ', tryAgain:'נסו שוב מאוחר יותר.',
     productNotConfigured:'המוצר עדיין לא הוגדר בחנות.', restoreSuccess:'הרכישות שוחזרו.', restoreFailed:'שחזור הרכישות נכשל.',
     confirmDelete:'למחוק את הפרופיל הזה?',
+    storeUnavailable:'לא ניתן להתחבר לחנות כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', purchasePending:'הרכישה ממתינה לאישור. הפרופיל ייפתח ברגע שהתשלום יאושר.', paywallNoteConnecting:'מתחבר לחנות… אם הכפתור לא עובד, בדקו את החיבור לאינטרנט.',
     months:['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],
     weekdays:['א','ב','ג','ד','ה','ו','ש'], cycleDayOf:d=>`יום ${d} במחזור`
   },
@@ -355,6 +356,7 @@ const T = {
     purchaseFailed:'The purchase did not go through. ', tryAgain:'Please try again later.',
     productNotConfigured:'This product is not set up in the store yet.', restoreSuccess:'Purchases restored.', restoreFailed:'Restoring purchases failed.',
     confirmDelete:'Delete this profile?',
+    storeUnavailable:'Could not reach the store right now. Check your connection and try again.', purchasePending:'Your purchase is pending approval. The profile will unlock once payment is confirmed.', paywallNoteConnecting:'Connecting to the store… if the button does not work, check your connection.',
     months:['January','February','March','April','May','June','July','August','September','October','November','December'],
     weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], cycleDayOf:d=>`day ${d} of cycle`
   }
@@ -364,10 +366,12 @@ let uiLang = 'he';
 const MIKVEH_DAY = 12;
 const FREE_PROFILE_LIMIT = 1;
 
+function localDateStr(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+let firstRun = false;
 function genId(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 
 let db = {
-  profiles: [{id:genId(), name:'', mikveh:'2026-08-13', len:28}],
+  profiles: [{id:genId(), name:'', mikveh:localDateStr(), len:28}],
   activeId: '',
   activeSlots: 0
 };
@@ -384,15 +388,20 @@ const RC_API_KEY = { ios: '', android: 'goog_eJRppvuHfWxNXbrajechsEAmVhD' };
 // SLOT_PRODUCT_IDS[N - FREE_PROFILE_LIMIT - 1].
 const SLOT_PRODUCT_IDS = ['person_slot_2', 'person_slot_3', 'person_slot_4'];
 const MAX_TOTAL_PROFILES = FREE_PROFILE_LIMIT + SLOT_PRODUCT_IDS.length;
-let purchasesReady = false;
+let purchasesReady = false, purchasesConfigured = false, ownedSlotIds = [];
 
 function isNative(){ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
 function Purchases(){ return window.Capacitor.Plugins.Purchases; }
+// Native app with a store key = real billing. No silent free unlock there.
+function usesStore(){ return isNative() && !!RC_API_KEY[window.Capacitor.getPlatform()]; }
+// Google Play reports subscriptions as "productId:basePlanId" — compare on the product id only.
+const baseId = id => String(id || '').split(':')[0];
 
-function countActiveSlots(customerInfo){
-  const active = Array.from((customerInfo && customerInfo.activeSubscriptions) || []);
-  return SLOT_PRODUCT_IDS.filter(id => active.includes(id)).length;
+function slotsFrom(customerInfo){
+  const act = Array.from((customerInfo && customerInfo.activeSubscriptions) || []).map(baseId);
+  return SLOT_PRODUCT_IDS.filter(id => act.includes(id));
 }
+function countActiveSlots(customerInfo){ return slotsFrom(customerInfo).length; }
 
 function enforceActiveWithinAllowed(){
   const allowed = allowedProfiles();
@@ -400,20 +409,24 @@ function enforceActiveWithinAllowed(){
   if (idx >= allowed) db.activeId = db.profiles[0].id;
 }
 
+function applyCustomerInfo(customerInfo){
+  ownedSlotIds = slotsFrom(customerInfo);
+  const slots = ownedSlotIds.length;
+  if (slots !== db.activeSlots){
+    db.activeSlots = slots; enforceActiveWithinAllowed(); save();
+    renderProfiles(); syncSettingsForm(); render();
+  }
+}
+
 async function initPurchases(){
-  if (!isNative()) return;
+  if (!usesStore()) return;
   const apiKey = RC_API_KEY[window.Capacitor.getPlatform()];
-  if (!apiKey) return; // no key configured yet — paywall runs in local test mode
   try {
-    await Purchases().configure({ apiKey });
-    purchasesReady = true;
+    if (!purchasesConfigured){ await Purchases().configure({ apiKey }); purchasesConfigured = true; }
     const { customerInfo } = await Purchases().getCustomerInfo();
-    const slots = countActiveSlots(customerInfo);
-    if (slots !== db.activeSlots){
-      db.activeSlots = slots; enforceActiveWithinAllowed(); save();
-      renderProfiles(); syncSettingsForm(); render();
-    }
-  } catch(e){ console.warn('RevenueCat init failed', e); }
+    purchasesReady = true;
+    applyCustomerInfo(customerInfo);
+  } catch(e){ purchasesReady = false; console.warn('RevenueCat init failed', e); }
 }
 
 const $ = id => document.getElementById(id);
@@ -607,10 +620,12 @@ async function load(){
       }
     } catch(e){}
   } else {
+    firstRun = true;
     const oldRaw = await storageGet(OLD_KEY);
     if (oldRaw){
       try {
         const old = JSON.parse(oldRaw);
+        if (old && old.mikveh) firstRun = false;
         if (old && old.mikveh) Object.assign(db.profiles[0], {mikveh: old.mikveh, len: old.len || 28});
       } catch(e){}
     }
@@ -618,6 +633,7 @@ async function load(){
   if (!db.profiles.find(p => p.id === db.activeId)) db.activeId = db.profiles[0].id;
   enforceActiveWithinAllowed();
   applyLang(db.lang || 'he');
+  if (firstRun){ document.querySelector('details').open = true; save(); }
 }
 
 function applyLang(lang){
@@ -683,7 +699,7 @@ function onAddProfile(){
   addProfileNow();
 }
 function addProfileNow(){
-  const p = {id:genId(), name:'', mikveh:new Date().toISOString().slice(0,10), len:28};
+  const p = {id:genId(), name:'', mikveh:localDateStr(), len:28};
   db.profiles.push(p);
   db.activeId = p.id;
   save(); renderProfiles(); syncSettingsForm(); render();
@@ -700,49 +716,78 @@ $('profiles').addEventListener('click', e => {
 });
 
 function nextSlotProductId(){
-  return SLOT_PRODUCT_IDS[db.profiles.length - FREE_PROFILE_LIMIT];
+  return SLOT_PRODUCT_IDS.find(id => !ownedSlotIds.includes(id)) || SLOT_PRODUCT_IDS[db.profiles.length - FREE_PROFILE_LIMIT];
+}
+
+function paywallNote(){
+  if (!usesStore()) return T[uiLang].paywallNoteTest;
+  return purchasesReady ? T[uiLang].paywallNoteReady : T[uiLang].paywallNoteConnecting;
 }
 
 function openPaywall(){
   $('paywall').hidden = false;
   $('unlockBtn').disabled = false;
-  $('restoreBtn').hidden = !(isNative() && purchasesReady);
-  $('paywallNote').textContent = (isNative() && purchasesReady)
-    ? T[uiLang].paywallNoteReady
-    : T[uiLang].paywallNoteTest;
+  $('restoreBtn').hidden = !(usesStore() && purchasesReady);
+  $('paywallNote').textContent = paywallNote();
+  try { history.pushState({pw:1}, ''); } catch(e){}
+  if (usesStore() && !purchasesReady){
+    initPurchases().then(() => {
+      if ($('paywall').hidden) return;
+      $('restoreBtn').hidden = !purchasesReady;
+      $('paywallNote').textContent = paywallNote();
+    });
+  }
 }
+function closePaywall(){
+  if ($('paywall').hidden) return;
+  $('paywall').hidden = true;
+  try { if (history.state && history.state.pw) history.back(); } catch(e){}
+}
+window.addEventListener('popstate', () => { $('paywall').hidden = true; });
 
+let purchaseBusy = false;
 $('unlockBtn').addEventListener('click', async () => {
-  if (isNative() && purchasesReady){
-    $('unlockBtn').disabled = true;
+  if (purchaseBusy) return;
+  if (usesStore()){
+    purchaseBusy = true; $('unlockBtn').disabled = true;
     try {
+      if (!purchasesReady) await initPurchases();
+      if (!purchasesReady){ alert(T[uiLang].storeUnavailable); return; }
       const productId = nextSlotProductId();
       const offerings = await Purchases().getOfferings();
       const pkgs = (offerings.current && offerings.current.availablePackages) || [];
-      const pkg = pkgs.find(p => p.storeProduct && p.storeProduct.identifier === productId);
+      const pkg = pkgs.find(p => p.storeProduct && baseId(p.storeProduct.identifier) === productId);
       if (!pkg) throw new Error(T[uiLang].productNotConfigured);
+      const before = db.activeSlots || 0;
       const { customerInfo } = await Purchases().purchasePackage({ aPackage: pkg });
-      db.activeSlots = countActiveSlots(customerInfo); save();
-      $('paywall').hidden = true;
-      addProfileNow();
+      ownedSlotIds = slotsFrom(customerInfo);
+      db.activeSlots = ownedSlotIds.length; save();
+      if (db.activeSlots > before){
+        closePaywall();
+        addProfileNow();
+      } else {
+        alert(T[uiLang].purchasePending);
+      }
     } catch(e){
       if (!(e && e.userCancelled)) alert(T[uiLang].purchaseFailed + (e && e.message ? e.message : T[uiLang].tryAgain));
-    } finally { $('unlockBtn').disabled = false; }
-  } else {
+    } finally { purchaseBusy = false; $('unlockBtn').disabled = false; }
+  } else if (!isNative()){
+    // plain web/PWA build only: local test mode, never reached inside the store app
     db.activeSlots = (db.activeSlots || 0) + 1; save();
-    $('paywall').hidden = true;
+    closePaywall();
     addProfileNow();
   }
 });
 $('restoreBtn').addEventListener('click', async () => {
   try {
     const { customerInfo } = await Purchases().restorePurchases();
-    db.activeSlots = countActiveSlots(customerInfo); save();
+    ownedSlotIds = slotsFrom(customerInfo);
+    db.activeSlots = ownedSlotIds.length; save();
     enforceActiveWithinAllowed(); renderProfiles(); syncSettingsForm(); render();
     alert(T[uiLang].restoreSuccess);
   } catch(e){ alert(T[uiLang].restoreFailed); }
 });
-$('closePaywall').addEventListener('click', () => { $('paywall').hidden = true; });
+$('closePaywall').addEventListener('click', closePaywall);
 
 $('delProfile').addEventListener('click', () => {
   if (db.profiles.length <= 1) return;
@@ -778,8 +823,14 @@ function refreshIfNewDay(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIfNewDay(); });
 setInterval(refreshIfNewDay, 60000);
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator){
+  if (isNative()){
+    // Inside the store app the files ship with the APK — a cached copy would only serve stale code after updates.
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+  } else if (location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }
 </script>
 </body>
