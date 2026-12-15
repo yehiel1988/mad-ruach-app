@@ -185,7 +185,6 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#4E5C89;line-heigh
 }
 .pill.active{border-color:var(--amber);color:var(--moon);background:rgba(231,180,74,.1)}
 .pill.add{color:var(--amber);border-style:dashed}
-.pill.locked{opacity:.5;border-style:dashed}
 .pill:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 
 .danger{
@@ -195,21 +194,6 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#4E5C89;line-heigh
 }
 .danger:hover{background:rgba(210,119,140,.08)}
 .danger[hidden]{display:none}
-
-/* paywall */
-.overlay{position:fixed;inset:0;background:rgba(6,10,26,.78);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
-.overlay[hidden]{display:none}
-.modalcard{width:100%;max-width:360px;background:var(--night);border:1px solid #26325F;border-radius:4px;padding:24px;text-align:center}
-.modalcard h3{font-family:'Frank Ruhl Libre',serif;font-size:22px;margin-bottom:10px}
-.modalcard p{font-size:14px;color:#CFD6EA;line-height:1.6}
-.modalcard .note{font-size:11px;color:#5D6B99;margin-top:14px;line-height:1.5}
-.cta{
-  all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;margin-top:20px;
-  background:var(--amber);color:#1B1404;border-radius:2px;padding:13px;cursor:pointer;
-  font-size:14px;font-weight:600;font-family:'Assistant',sans-serif;
-}
-.ghost{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;margin-top:10px;padding:10px;cursor:pointer;font-size:13px;color:var(--silver);font-family:'Assistant',sans-serif}
-.ghost[hidden]{display:none}
 
 @media (prefers-reduced-motion:no-preference){
   .rotor{animation:sweep 1.1s cubic-bezier(.2,.8,.2,1) both}
@@ -282,17 +266,6 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#4E5C89;line-heigh
   <footer id="t-footer">נכתב בהומור, לא בהלכה ולא ברפואה.<br>בספק — פשוט תשאלו אותה.</footer>
 </div>
 
-<div class="overlay" id="paywall" hidden>
-  <div class="modalcard">
-    <h3 id="t-paywallTitle">הוספת אדם נוסף</h3>
-    <p id="t-paywallBody">אדם ראשון חינם. כל אדם נוסף — מנוי חודשי מתחדש אוטומטית, 10 ₪ לחודש, לכל אדם בנפרד. ניתן לבטל בכל עת דרך הגדרות המנויים בחנות.</p>
-    <button class="cta" id="unlockBtn">הרשמה למנוי — 10 ₪ לחודש</button>
-    <button class="ghost" id="restoreBtn" hidden>שחזור רכישות קודמות</button>
-    <button class="ghost" id="closePaywall">לא עכשיו</button>
-    <p class="note" id="paywallNote"></p>
-  </div>
-</div>
-
 <script>
 const PHASES_I18N = {
   he: [
@@ -324,15 +297,7 @@ const T = {
     lenLabel:'אורך מחזור (ימים)',
     hint:'החישוב מניח שליל המקווה הוא היום ה־12 למחזור. אם אצלכם זה אחרת, שנו את אורך המחזור והתאריך עד שהשלב שמוצג מרגיש נכון.',
     deleteProfile:'מחיקת הפרופיל הזה', footer:'נכתב בהומור, לא בהלכה ולא ברפואה.<br>בספק — פשוט תשאלו אותה.',
-    paywallTitle:'הוספת אדם נוסף',
-    paywallBody:'אדם ראשון חינם. כל אדם נוסף — מנוי חודשי מתחדש אוטומטית, 10 ₪ לחודש, לכל אדם בנפרד. ניתן לבטל בכל עת דרך הגדרות המנויים בחנות.',
-    subscribeBtn:'הרשמה למנוי — 10 ₪ לחודש', restoreBtn:'שחזור רכישות קודמות', notNow:'לא עכשיו',
-    paywallNoteReady:'מנוי חודשי מתחדש אוטומטית, 10 ₪ לחודש לכל אדם נוסף. אפשר לבטל בכל עת דרך הגדרות המנויים בחנות.',
-    paywallNoteTest:'מצב בדיקה: אין עדיין חיבור תשלום אמיתי (יתחבר כשהאפליקציה תיארז לחנויות) — הפתיחה כאן מקומית וללא חיוב.',
-    purchaseFailed:'הרכישה לא הושלמה. ', tryAgain:'נסו שוב מאוחר יותר.',
-    productNotConfigured:'המוצר עדיין לא הוגדר בחנות.', restoreSuccess:'הרכישות שוחזרו.', restoreFailed:'שחזור הרכישות נכשל.',
     confirmDelete:'למחוק את הפרופיל הזה?',
-    storeUnavailable:'לא ניתן להתחבר לחנות כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', purchasePending:'הרכישה ממתינה לאישור. הפרופיל ייפתח ברגע שהתשלום יאושר.', paywallNoteConnecting:'מתחבר לחנות… אם הכפתור לא עובד, בדקו את החיבור לאינטרנט.',
     months:['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],
     weekdays:['א','ב','ג','ד','ה','ו','ש'], cycleDayOf:d=>`יום ${d} במחזור`
   },
@@ -348,15 +313,7 @@ const T = {
     lenLabel:'Cycle length (days)',
     hint:'The calculation assumes mikveh night is day 12 of the cycle. If yours is different, adjust the cycle length and date until the stage shown feels right.',
     deleteProfile:'Delete this profile', footer:'Written in humor, not halacha, not medicine.<br>When in doubt — just ask her.',
-    paywallTitle:'Add another person',
-    paywallBody:'First person is free. Each additional person is an auto-renewing monthly subscription, 10 ILS/month, billed separately per person. Cancel anytime through the store’s subscription settings.',
-    subscribeBtn:'Subscribe — 10 ILS/month', restoreBtn:'Restore previous purchases', notNow:'Not now',
-    paywallNoteReady:'Auto-renewing monthly subscription, 10 ILS/month per additional person. Cancel anytime through the store’s subscription settings.',
-    paywallNoteTest:'Test mode: no real payment is wired up yet (comes once the app ships to the stores) — unlocking here is local and free.',
-    purchaseFailed:'The purchase did not go through. ', tryAgain:'Please try again later.',
-    productNotConfigured:'This product is not set up in the store yet.', restoreSuccess:'Purchases restored.', restoreFailed:'Restoring purchases failed.',
     confirmDelete:'Delete this profile?',
-    storeUnavailable:'Could not reach the store right now. Check your connection and try again.', purchasePending:'Your purchase is pending approval. The profile will unlock once payment is confirmed.', paywallNoteConnecting:'Connecting to the store… if the button does not work, check your connection.',
     months:['January','February','March','April','May','June','July','August','September','October','November','December'],
     weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], cycleDayOf:d=>`day ${d} of cycle`
   }
@@ -364,7 +321,7 @@ const T = {
 let uiLang = 'he';
 
 const MIKVEH_DAY = 12;
-const FREE_PROFILE_LIMIT = 1;
+function isNative(){ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
 
 function localDateStr(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 let firstRun = false;
@@ -372,62 +329,10 @@ function genId(){ return 'p' + Date.now().toString(36) + Math.random().toString(
 
 let db = {
   profiles: [{id:genId(), name:'', mikveh:localDateStr(), len:28}],
-  activeId: '',
-  activeSlots: 0
+  activeId: ''
 };
 db.activeId = db.profiles[0].id;
 function active(){ return db.profiles.find(p => p.id === db.activeId) || db.profiles[0]; }
-function allowedProfiles(){ return FREE_PROFILE_LIMIT + (db.activeSlots || 0); }
-
-/* ---------- purchases (RevenueCat) ---------- */
-// TODO: fill in real API keys once the RevenueCat project + store products exist.
-const RC_API_KEY = { ios: '', android: 'goog_eJRppvuHfWxNXbrajechsEAmVhD' };
-// Each additional profile beyond the free one is its own monthly subscription
-// product (10 ILS/month each) — Google Play subscriptions don't support
-// arbitrary quantity, so unlocking the Nth profile means subscribing to
-// SLOT_PRODUCT_IDS[N - FREE_PROFILE_LIMIT - 1].
-const SLOT_PRODUCT_IDS = ['person_slot_2', 'person_slot_3', 'person_slot_4'];
-const MAX_TOTAL_PROFILES = FREE_PROFILE_LIMIT + SLOT_PRODUCT_IDS.length;
-let purchasesReady = false, purchasesConfigured = false, ownedSlotIds = [];
-
-function isNative(){ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
-function Purchases(){ return window.Capacitor.Plugins.Purchases; }
-// Native app with a store key = real billing. No silent free unlock there.
-function usesStore(){ return isNative() && !!RC_API_KEY[window.Capacitor.getPlatform()]; }
-// Google Play reports subscriptions as "productId:basePlanId" — compare on the product id only.
-const baseId = id => String(id || '').split(':')[0];
-
-function slotsFrom(customerInfo){
-  const act = Array.from((customerInfo && customerInfo.activeSubscriptions) || []).map(baseId);
-  return SLOT_PRODUCT_IDS.filter(id => act.includes(id));
-}
-function countActiveSlots(customerInfo){ return slotsFrom(customerInfo).length; }
-
-function enforceActiveWithinAllowed(){
-  const allowed = allowedProfiles();
-  const idx = db.profiles.findIndex(p => p.id === db.activeId);
-  if (idx >= allowed) db.activeId = db.profiles[0].id;
-}
-
-function applyCustomerInfo(customerInfo){
-  ownedSlotIds = slotsFrom(customerInfo);
-  const slots = ownedSlotIds.length;
-  if (slots !== db.activeSlots){
-    db.activeSlots = slots; enforceActiveWithinAllowed(); save();
-    renderProfiles(); syncSettingsForm(); render();
-  }
-}
-
-async function initPurchases(){
-  if (!usesStore()) return;
-  const apiKey = RC_API_KEY[window.Capacitor.getPlatform()];
-  try {
-    if (!purchasesConfigured){ await Purchases().configure({ apiKey }); purchasesConfigured = true; }
-    const { customerInfo } = await Purchases().getCustomerInfo();
-    purchasesReady = true;
-    applyCustomerInfo(customerInfo);
-  } catch(e){ purchasesReady = false; console.warn('RevenueCat init failed', e); }
-}
 
 const $ = id => document.getElementById(id);
 const ESC = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
@@ -612,10 +517,7 @@ async function load(){
     try {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length){
-        if (parsed.activeSlots === undefined){
-          parsed.activeSlots = parsed.paidSlots !== undefined ? parsed.paidSlots : (parsed.premium ? 1 : 0);
-        }
-        delete parsed.paidSlots; delete parsed.premium;
+        delete parsed.activeSlots; delete parsed.paidSlots; delete parsed.premium;
         db = parsed;
       }
     } catch(e){}
@@ -631,7 +533,6 @@ async function load(){
     }
   }
   if (!db.profiles.find(p => p.id === db.activeId)) db.activeId = db.profiles[0].id;
-  enforceActiveWithinAllowed();
   applyLang(db.lang || 'he');
   if (firstRun){ document.querySelector('details').open = true; save(); }
 }
@@ -653,11 +554,6 @@ function applyLang(lang){
   $('t-lenLabel').textContent = T[lang].lenLabel;
   $('t-hint').textContent = T[lang].hint;
   $('t-footer').innerHTML = T[lang].footer;
-  $('t-paywallTitle').textContent = T[lang].paywallTitle;
-  $('t-paywallBody').textContent = T[lang].paywallBody;
-  $('unlockBtn').textContent = T[lang].subscribeBtn;
-  $('restoreBtn').textContent = T[lang].restoreBtn;
-  $('closePaywall').textContent = T[lang].notNow;
   $('more').textContent = T[lang].addMonths;
   $('pname').placeholder = T[lang].person(1);
   document.querySelectorAll('#langsw button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
@@ -682,22 +578,16 @@ function syncSettingsForm(){
 }
 
 function renderProfiles(){
-  const allowed = allowedProfiles();
   const pills = db.profiles.map((p,i) => {
-    const locked = i >= allowed;
     const label = escapeHtml(p.name) || T[uiLang].person(i+1);
-    return `<button class="pill ${p.id===db.activeId?'active':''} ${locked?'locked':''}" data-id="${p.id}" ${locked?'data-locked="1"':''}>${locked?'🔒 ':''}${label}</button>`;
+    return `<button class="pill ${p.id===db.activeId?'active':''}" data-id="${p.id}">${label}</button>`;
   }).join('');
-  const addPill = db.profiles.length < MAX_TOTAL_PROFILES ? `<button class="pill add" id="addProfile">${T[uiLang].addPerson}</button>` : '';
+  const addPill = `<button class="pill add" id="addProfile">${T[uiLang].addPerson}</button>`;
   $('profiles').innerHTML = pills + addPill;
-  if ($('addProfile')) $('addProfile').addEventListener('click', onAddProfile);
+  $('addProfile').addEventListener('click', addProfileNow);
   $('delProfile').hidden = db.profiles.length <= 1;
 }
 
-function onAddProfile(){
-  if (db.profiles.length >= allowedProfiles()){ openPaywall(); return; }
-  addProfileNow();
-}
 function addProfileNow(){
   const p = {id:genId(), name:'', mikveh:localDateStr(), len:28};
   db.profiles.push(p);
@@ -709,85 +599,10 @@ function addProfileNow(){
 $('profiles').addEventListener('click', e => {
   const btn = e.target.closest('button[data-id]');
   if (!btn) return;
-  if (btn.dataset.locked){ openPaywall(); return; }
   if (btn.dataset.id === db.activeId) return;
   db.activeId = btn.dataset.id;
   save(); renderProfiles(); syncSettingsForm(); render();
 });
-
-function nextSlotProductId(){
-  return SLOT_PRODUCT_IDS.find(id => !ownedSlotIds.includes(id)) || SLOT_PRODUCT_IDS[db.profiles.length - FREE_PROFILE_LIMIT];
-}
-
-function paywallNote(){
-  if (!usesStore()) return T[uiLang].paywallNoteTest;
-  return purchasesReady ? T[uiLang].paywallNoteReady : T[uiLang].paywallNoteConnecting;
-}
-
-function openPaywall(){
-  $('paywall').hidden = false;
-  $('unlockBtn').disabled = false;
-  $('restoreBtn').hidden = !(usesStore() && purchasesReady);
-  $('paywallNote').textContent = paywallNote();
-  try { history.pushState({pw:1}, ''); } catch(e){}
-  if (usesStore() && !purchasesReady){
-    initPurchases().then(() => {
-      if ($('paywall').hidden) return;
-      $('restoreBtn').hidden = !purchasesReady;
-      $('paywallNote').textContent = paywallNote();
-    });
-  }
-}
-function closePaywall(){
-  if ($('paywall').hidden) return;
-  $('paywall').hidden = true;
-  try { if (history.state && history.state.pw) history.back(); } catch(e){}
-}
-window.addEventListener('popstate', () => { $('paywall').hidden = true; });
-
-let purchaseBusy = false;
-$('unlockBtn').addEventListener('click', async () => {
-  if (purchaseBusy) return;
-  if (usesStore()){
-    purchaseBusy = true; $('unlockBtn').disabled = true;
-    try {
-      if (!purchasesReady) await initPurchases();
-      if (!purchasesReady){ alert(T[uiLang].storeUnavailable); return; }
-      const productId = nextSlotProductId();
-      const offerings = await Purchases().getOfferings();
-      const pkgs = (offerings.current && offerings.current.availablePackages) || [];
-      const pkg = pkgs.find(p => p.storeProduct && baseId(p.storeProduct.identifier) === productId);
-      if (!pkg) throw new Error(T[uiLang].productNotConfigured);
-      const before = db.activeSlots || 0;
-      const { customerInfo } = await Purchases().purchasePackage({ aPackage: pkg });
-      ownedSlotIds = slotsFrom(customerInfo);
-      db.activeSlots = ownedSlotIds.length; save();
-      if (db.activeSlots > before){
-        closePaywall();
-        addProfileNow();
-      } else {
-        alert(T[uiLang].purchasePending);
-      }
-    } catch(e){
-      if (!(e && e.userCancelled)) alert(T[uiLang].purchaseFailed + (e && e.message ? e.message : T[uiLang].tryAgain));
-    } finally { purchaseBusy = false; $('unlockBtn').disabled = false; }
-  } else if (!isNative()){
-    // plain web/PWA build only: local test mode, never reached inside the store app
-    db.activeSlots = (db.activeSlots || 0) + 1; save();
-    closePaywall();
-    addProfileNow();
-  }
-});
-$('restoreBtn').addEventListener('click', async () => {
-  try {
-    const { customerInfo } = await Purchases().restorePurchases();
-    ownedSlotIds = slotsFrom(customerInfo);
-    db.activeSlots = ownedSlotIds.length; save();
-    enforceActiveWithinAllowed(); renderProfiles(); syncSettingsForm(); render();
-    alert(T[uiLang].restoreSuccess);
-  } catch(e){ alert(T[uiLang].restoreFailed); }
-});
-$('closePaywall').addEventListener('click', closePaywall);
 
 $('delProfile').addEventListener('click', () => {
   if (db.profiles.length <= 1) return;
@@ -812,7 +627,7 @@ $('len').addEventListener('change', e => {
 renderProfiles();
 syncSettingsForm();
 render();
-load().then(initPurchases);
+load();
 
 // keep the day current when the app is reopened or left open past midnight
 let lastDay = new Date().getDate();
